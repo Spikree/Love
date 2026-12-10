@@ -1,0 +1,554 @@
+/* The book is drawn at a fixed size (1120 x 760 px, two pages of 560 x 760) and script.js
+   scales it to fit the screen, so everything inside is laid out in plain pixels. */
+
+:root {
+  --desk: #d8d0c1;
+  --ink: #26315f;        /* handwriting */
+  --pencil: #3b3b3b;     /* arrows and doodles */
+  --red: #cf3f55;
+  --gold: #c8962a;
+  --leather: #5c3a28;
+  --leather-dark: #3f2619;
+
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--desk);
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgb(255 250 240 / 0.5), transparent 65%),
+    var(--noise),
+    var(--desk);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: ui-serif, Georgia, serif;
+}
+
+/* ---------- Scrolling: a tall page with the book pinned in view ---------- */
+.scroller {
+  position: relative; /* script.js sets its height: how far you scroll to turn every sheet */
+}
+
+.viewport {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.snap {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+}
+
+html {
+  scroll-snap-type: y proximity;
+}
+
+/* ---------- The book ---------- */
+.book {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1120px;
+  height: 760px;
+  transform-origin: 0 0;
+  perspective: 3200px;
+}
+
+/* The back cover, lying under the pages on the right. */
+.board {
+  position: absolute;
+  left: 560px;
+  top: 0;
+  width: 560px;
+  height: 760px;
+  border-radius: 4px 10px 10px 4px;
+  background: var(--grain), linear-gradient(160deg, #5f3d2a, var(--leather-dark));
+  box-shadow: 0 30px 50px -20px rgb(40 25 10 / 0.6), inset 0 0 40px rgb(0 0 0 / 0.45);
+}
+
+/* The edges of the pile of pages. */
+.page-block {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  width: 546px;
+  height: 736px;
+  background: #efe6d2;
+  box-shadow:
+    1px 1px 0 #f4ecd9, 2px 2px 0 #cdbf9f, 3px 3px 0 #f4ecd9, 4px 4px 0 #cdbf9f,
+    5px 5px 0 #f4ecd9, 6px 6px 0 #c2b393, 7px 7px 0 #e9dfc8, 8px 8px 0 #b9a985;
+}
+
+/* A satin ribbon bookmark hanging out of the bottom. */
+.ribbon {
+  position: absolute;
+  z-index: 1;
+  left: 610px;
+  top: 560px;
+  width: 20px;
+  height: 260px;
+  background: linear-gradient(90deg, #7d1a26, #c23a4d 45%, #8c1f2d);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
+}
+
+/* ---------- Sheets ---------- */
+.leaf {
+  position: absolute;
+  left: 560px; /* the spine; a sheet turns around its left edge */
+  top: 12px;
+  width: 546px;
+  height: 736px;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+
+.leaf.cover {
+  top: 0;
+  width: 560px;
+  height: 760px;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  gap: 10px;
+  padding: 30px 30px 30px 56px; /* wider on the spine side, for the punched holes */
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 0 4px 4px 0;
+  box-shadow: inset 0 0 60px rgb(150 110 50 / 0.2), 0 1px 2px rgb(0 0 0 / 0.15);
+}
+
+.face.back {
+  transform: rotateY(180deg);
+  padding: 30px 56px 30px 30px;
+  border-radius: 4px 0 0 4px;
+}
+
+/* Punched holes by the rings. */
+.leaf:not(.cover) .face::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 14px;
+  width: 18px;
+  background:
+    radial-gradient(circle, #2f2118 0 6px, rgb(0 0 0 / 0.25) 6.5px, transparent 7.5px) 0 129px / 18px 18px no-repeat,
+    radial-gradient(circle, #2f2118 0 6px, rgb(0 0 0 / 0.25) 6.5px, transparent 7.5px) 0 359px / 18px 18px no-repeat,
+    radial-gradient(circle, #2f2118 0 6px, rgb(0 0 0 / 0.25) 6.5px, transparent 7.5px) 0 589px / 18px 18px no-repeat;
+}
+
+.leaf:not(.cover) .face.back::before {
+  left: auto;
+  right: 14px;
+}
+
+/* Shadow across a page while it turns (script.js sets --shade). */
+.face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(30 20 10 / 0.35), transparent 70%);
+  opacity: var(--shade, 0);
+  pointer-events: none;
+}
+
+.face.back::after {
+  background: linear-gradient(270deg, rgb(30 20 10 / 0.35), transparent 70%);
+}
+
+/* Every item sits on the page grid. */
+.face > * {
+  grid-area: var(--area);
+  transform: rotate(var(--tilt, 0deg));
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---------- Covers ---------- */
+.cover-outside {
+  padding-left: 70px;
+  border-radius: 4px 10px 10px 4px;
+  background:
+    linear-gradient(225deg, #d8b462 0 22px, #8d6b25 22px 24px, transparent 24px) top right / 70px 70px no-repeat,
+    linear-gradient(315deg, #d8b462 0 22px, #8d6b25 22px 24px, transparent 24px) bottom right / 70px 70px no-repeat,
+    linear-gradient(90deg, rgb(0 0 0 / 0.4) 0 38px, rgb(255 255 255 / 0.08) 38px 40px, transparent 40px),
+    radial-gradient(ellipse at 35% 25%, rgb(255 230 200 / 0.12), transparent 60%),
+    var(--grain),
+    linear-gradient(170deg, #6e4630, var(--leather) 50%, var(--leather-dark));
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 0 60px rgb(0 0 0 / 0.5), 0 25px 40px -20px rgb(40 25 10 / 0.7);
+}
+
+/* Stitching around the cover. */
+.cover-outside::before {
+  content: "";
+  position: absolute;
+  inset: 16px 16px 16px 54px;
+  border: 2px dashed rgb(236 214 178 / 0.4);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.label-holder {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  padding: 18px 20px;
+  background: var(--noise), #f4e9d2;
+  border: 6px solid transparent;
+  border-image: linear-gradient(135deg, #f0d48c, #9c7a2e 40%, #e8cf8a 60%, #7f5f1f) 1;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.45), inset 0 0 20px rgb(150 110 50 / 0.25);
+}
+
+.cover-inside {
+  padding: 46px 40px;
+  border-radius: 10px 4px 4px 10px;
+  background:
+    radial-gradient(circle at 25% 25%, rgb(170 70 80 / 0.22) 0 3px, transparent 4px) 0 0 / 30px 30px,
+    radial-gradient(circle at 75% 70%, rgb(60 95 120 / 0.2) 0 2.5px, transparent 3.5px) 0 0 / 30px 30px,
+    radial-gradient(circle at 70% 20%, rgb(190 150 70 / 0.25) 0 1.5px, transparent 2.5px) 0 0 / 30px 30px,
+    #efe1c4;
+  box-shadow:
+    inset 0 0 0 16px var(--leather),
+    inset 0 0 0 18px rgb(0 0 0 / 0.35),
+    inset 0 0 70px rgb(120 80 30 / 0.3);
+}
+
+.note-card {
+  position: relative;
+  align-self: center;
+  padding: 22px 24px;
+  background: var(--noise), #fffaf0;
+  box-shadow: 0 2px 3px rgb(0 0 0 / 0.15), 0 10px 18px -10px rgb(0 0 0 / 0.4);
+}
+
+/* ---------- Papers ---------- */
+.paper-cream {
+  background-color: #f8f0dd;
+  background-image: var(--noise);
+}
+
+.paper-pink {
+  background-color: #f4ddd6;
+  background-image: var(--noise);
+}
+
+.paper-kraft {
+  background-color: #d6bb92;
+  background-image: var(--noise);
+}
+
+.paper-lined {
+  background-color: #faf4e4;
+  background-image:
+    repeating-linear-gradient(transparent 0 29px, rgb(90 130 190 / 0.22) 29px 30px),
+    var(--noise);
+}
+
+.paper-dots {
+  background-color: #f5f1e6;
+  background-image:
+    radial-gradient(circle, rgb(60 60 80 / 0.22) 1px, transparent 1.5px),
+    var(--noise);
+  background-size: 22px 22px, auto;
+}
+
+/* ---------- Bookmark tabs ---------- */
+.tab {
+  position: absolute;
+  top: var(--tab-top);
+  left: 100%;
+  width: 40px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border-radius: 0 9px 9px 0;
+  background: var(--noise), var(--tab-color);
+  box-shadow: 2px 2px 4px rgb(0 0 0 / 0.25), inset -2px 0 0 rgb(0 0 0 / 0.08);
+  cursor: pointer;
+}
+
+.face.back .tab {
+  left: auto;
+  right: 100%;
+  border-radius: 9px 0 0 9px;
+  box-shadow: -2px 2px 4px rgb(0 0 0 / 0.25), inset 2px 0 0 rgb(0 0 0 / 0.08);
+}
+
+.tab .hw {
+  position: absolute;
+  width: 84px; /* the tab's length: the label is laid out flat, then turned on its side */
+  align-items: center;
+  font-size: 19px;
+  rotate: 90deg;
+  pointer-events: none;
+}
+
+.face.back .tab .hw {
+  rotate: -90deg;
+}
+
+.tab:hover,
+.tab:focus-visible {
+  filter: brightness(1.05);
+  outline: none;
+}
+
+/* ---------- The binder rings ---------- */
+.rings {
+  position: absolute;
+  z-index: 1000;
+  left: 560px;
+  top: 0;
+  pointer-events: none;
+}
+
+.rings span {
+  position: absolute;
+  left: -30px;
+  width: 60px;
+  height: 30px;
+  border: 5px solid;
+  border-color: #f2f2f2 #8c8c8c #6a6a6a #cfcfcf;
+  border-radius: 50%;
+  box-shadow: 0 3px 4px rgb(0 0 0 / 0.35), inset 0 1px 2px rgb(255 255 255 / 0.7), inset 0 -2px 2px rgb(0 0 0 / 0.25);
+}
+
+.rings span:nth-child(1) { top: 135px; }
+.rings span:nth-child(2) { top: 365px; }
+.rings span:nth-child(3) { top: 595px; }
+
+/* ---------- Handwriting ---------- */
+.hw {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  font-size: 21px; /* sets the handwriting size */
+}
+
+/* The written lines; arrows measure from this box. */
+.hw-lines {
+  display: inline-flex;
+  flex-direction: column;
+  max-width: 100%;
+}
+
+.hw svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.hw svg + svg {
+  margin-top: -0.75em; /* lines of a hand sit closer than their boxes suggest */
+}
+
+.hw path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hw-title {
+  font-size: 44px;
+}
+
+.hw-heading {
+  font-size: 30px;
+}
+
+.hw-cute {
+  font-size: 36px;
+}
+
+.hw-sign {
+  font-size: 30px;
+  align-items: flex-end;
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: 3vh;
+  translate: -50% 0;
+  align-items: center;
+  font-size: 22px;
+  opacity: var(--hint, 1);
+  pointer-events: none;
+}
+
+/* ---------- Doodles and arrows ---------- */
+.doodle {
+  display: grid;
+  place-items: center;
+  color: var(--pencil);
+}
+
+.doodle svg {
+  width: 100%;
+  height: 100%;
+  max-width: 110px;
+  overflow: visible;
+}
+
+.doodle-big svg {
+  max-width: 320px;
+}
+
+.doodle path,
+.arrows path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--pencil);
+}
+
+.arrow {
+  display: none; /* only a note for script.js; the arrow is drawn in .arrows */
+}
+
+.marker {
+  display: block;
+}
+
+.ink-red {
+  color: var(--red);
+}
+
+.ink-gold {
+  color: var(--gold);
+}
+
+.ink-cream {
+  color: #e9d6b6;
+}
+
+/* ---------- Photos ---------- */
+.photo {
+  margin: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.15),
+    0 10px 20px -10px rgb(0 0 0 / 0.45);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: cover;
+  background: #ccc;
+}
+
+.polaroid {
+  background: #fffefb;
+  padding: 5% 5% 0;
+}
+
+.polaroid figcaption {
+  height: 17%;
+  min-height: 30px;
+  align-items: center;
+  font-size: 17px;
+}
+
+.polaroid:not(:has(figcaption))::after {
+  content: "";
+  height: 13%;
+  min-height: 24px;
+}
+
+.taped::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -11px;
+  left: 50%;
+  width: min(42%, 110px);
+  height: 24px;
+  translate: -50% 0;
+  rotate: -4deg;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.25) 0 6px, transparent 6px 12px),
+    rgb(232 160 170 / 0.75);
+  clip-path: polygon(0 8%, 4% 0, 8% 10%, 12% 0, 16% 8%, 100% 0, 96% 50%, 100% 100%, 88% 92%, 84% 100%, 0 100%, 3% 50%);
+}
+
+.paper-kraft .taped::before {
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.3) 0 4px, transparent 4px 10px),
+    rgb(120 160 150 / 0.75);
+}
+
+.corners::before,
+.corners::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  background: #2b2622;
+}
+
+.corners::before {
+  top: -6px;
+  left: -6px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.corners::after {
+  bottom: -6px;
+  right: -6px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

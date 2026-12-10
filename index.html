@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Our little memory book</title>
+  <link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+  <!--
+    HOW THE BOOK IS BUILT
+    - The book is an old ring binder. Each <div class="leaf"> is one sheet: a "front" page
+      (seen on the right) and a "back" page (seen on the left once the sheet is turned).
+      Scrolling turns the sheets one by one. The last sheet is never turned.
+    - data-tab="name" on a sheet gives it a bookmark tab with that handwriting on it;
+      clicking the tab jumps to the pages that sheet opens onto.
+    - Inside a page, items sit on a grid of 6 columns x 8 rows:
+      --area: row-start / column-start / row-end / column-end, and --tilt rotates an item.
+    - data-hw="name"   : handwriting, from "text" in tools/content.json
+    - data-draw="name" : a PenGPT doodle, from "drawings" in tools/content.json
+    - <i class="arrow" data-from="id" data-to="id" data-draw="name"> draws a PenGPT arrow
+      between two items on the same page. data-flip mirrors which way it curves.
+    - A page writes itself, in the order things appear here, when it comes into view.
+  -->
+  <div class="scroller" id="scroller">
+    <div class="viewport">
+      <div class="book" id="book">
+
+        <div class="board" aria-hidden="true"><div class="page-block"></div></div>
+        <div class="ribbon" aria-hidden="true"></div>
+
+        <!-- Sheet 0: the cover, and the inside of the cover -->
+        <div class="leaf cover">
+          <section class="face front cover-outside" aria-label="Cover">
+            <div class="label-holder" style="--area: 2/1/4/7; --tilt: -3deg">
+              <h1 class="hw hw-title" data-hw="title"></h1>
+            </div>
+            <i class="doodle ink-cream" data-draw="heart-1" style="--area: 5/3/6/5; --tilt: -6deg"></i>
+          </section>
+          <section class="face back cover-inside" aria-label="Inside cover">
+            <div class="note-card" style="--area: 1/1/3/6; --tilt: -3deg">
+              <p class="hw hw-note" data-hw="belongs"></p>
+            </div>
+            <div class="note-card" style="--area: 4/1/6/7; --tilt: 2deg">
+              <h2 class="hw hw-heading" data-hw="cover-sub"></h2>
+            </div>
+            <i class="doodle ink-red" data-draw="flower-1" style="--area: 6/4/8/7; --tilt: 8deg"></i>
+            <i class="doodle ink-red" data-draw="heart-2" style="--area: 7/1/8/3; --tilt: -12deg"></i>
+          </section>
+        </div>
+
+        <!-- Sheet 1: first page | just us, left -->
+        <div class="leaf" data-tab="tab-us">
+          <section class="face front paper-pink" aria-label="A collection of favourite days">
+            <h2 class="hw hw-heading ink-red" data-hw="love-much" style="--area: 1/1/2/6"></h2>
+<i class="doodle ink-red" data-draw="heart-3" style="--area: 1/6/2/7; --tilt: 10deg"></i>
+            <figure class="photo polaroid" style="--area: 2/1/6/6; --tilt: 3deg">
+              <img src="images/memories/17.jpg" alt="The two of us cheek to cheek in a selfie">
+              <figcaption class="hw" data-hw="since"></figcaption>
+            </figure>
+            <i class="doodle ink-red" data-draw="heart-2" style="--area: 6/5/7/7; --tilt: 12deg"></i>
+            <p class="hw hw-note" id="turn" data-hw="scroll" style="--area: 7/1/8/4"></p>
+            <span class="marker" id="corner" style="--area: 8/6/9/7"></span>
+            <i class="arrow" data-from="turn" data-to="corner" data-draw="arrow-curve-1"></i>
+          </section>
+          <section class="face back paper-lined" aria-label="Just us">
+            <h2 class="hw hw-heading" data-hw="us-title" style="--area: 1/1/2/3"></h2>
+            <i class="doodle ink-red" data-draw="heart-1" style="--area: 2/1/3/2; --tilt: -10deg"></i>
+            <p class="hw hw-note" data-hw="us-msg-1" style="--area: 1/3/2/7"></p>
+            <figure class="photo taped" style="--area: 2/2/5/7; --tilt: 2deg">
+              <img src="images/memories/01.jpg" alt="A selfie of us in front of a pinboard">
+            </figure>
+            <figure class="photo corners" style="--area: 5/1/7/4; --tilt: -3deg">
+              <img src="images/memories/06.jpg" alt="A close-up selfie of us smiling">
+            </figure>
+            <figure class="photo polaroid" id="us-tongue" style="--area: 5/4/9/7; --tilt: 4deg">
+              <img src="images/memories/03.jpg" alt="A selfie of us, one of us sticking a tongue out">
+            </figure>
+            <p class="hw hw-note" id="us-face-note" data-hw="us-face" style="--area: 7/1/9/4"></p>
+            <i class="arrow" data-from="us-face-note" data-to="us-tongue" data-draw="arrow-curve-2"></i>
+          </section>
+        </div>
+
+        <!-- Sheet 2: just us, right | ice cream, left -->
+        <div class="leaf" data-tab="tab-dates">
+          <section class="face front paper-lined" aria-label="More of us">
+            <p class="hw hw-note" data-hw="us-msg-2" style="--area: 1/5/3/7"></p>
+            <figure class="photo taped" style="--area: 1/1/3/5; --tilt: -2deg">
+              <img src="images/memories/02.jpg" alt="A video-call style photo of us on a sofa" style="object-position: center 15%">
+            </figure>
+            <figure class="photo corners" style="--area: 3/4/5/7; --tilt: 2deg">
+              <img src="images/memories/04.jpg" alt="A selfie of us, one pulling a face">
+            </figure>
+            <figure class="photo polaroid" id="us-cute" style="--area: 3/1/7/4; --tilt: -3deg">
+              <img src="images/memories/05.jpg" alt="A very close selfie of us cheek to cheek">
+            </figure>
+            <figure class="photo polaroid" style="--area: 5/4/9/7; --tilt: 4deg">
+              <img src="images/memories/26.jpg" alt="A selfie of us in a red booth">
+            </figure>
+            <p class="hw hw-cute ink-red" id="us-cute-note" data-hw="cute" style="--area: 7/1/8/4"></p>
+            <i class="arrow ink-red" data-from="us-cute-note" data-to="us-cute" data-draw="arrow-1"></i>
+            <i class="doodle ink-red" data-draw="heart-2" style="--area: 8/2/9/3; --tilt: -8deg"></i>
+          </section>
+          <section class="face back paper-kraft" aria-label="Ice cream in the park">
+            <h2 class="hw hw-heading" data-hw="ice-title" style="--area: 1/1/2/7"></h2>
+            <figure class="photo polaroid" style="--area: 2/1/6/4; --tilt: -3deg">
+              <img src="images/memories/07.jpg" alt="Holding an ice cream cone and giving a thumbs up in the park">
+              <figcaption class="hw" data-hw="ice-cap"></figcaption>
+            </figure>
+            <figure class="photo taped" style="--area: 2/4/4/7; --tilt: 3deg">
+              <img src="images/memories/08.jpg" alt="A selfie under the trees with ice cream and a milkshake" style="object-position: center 30%">
+            </figure>
+            <p class="hw hw-note" data-hw="date-msg-1" style="--area: 4/4/6/7"></p>
+            <figure class="photo corners" id="ice-shake" style="--area: 6/3/9/6; --tilt: -2deg">
+              <img src="images/memories/09.jpg" alt="Sipping a chocolate milkshake under the trees" style="object-position: center 30%">
+            </figure>
+            <p class="hw hw-note" id="ice-freeze-note" data-hw="ice-freeze" style="--area: 7/1/9/3"></p>
+            <i class="arrow" data-from="ice-freeze-note" data-to="ice-shake" data-draw="arrow-1"></i>
+            <i class="doodle " data-draw="smiley-1" style="--area: 7/6/9/7; --tilt: 8deg"></i>
+          </section>
+        </div>
+
+        <!-- Sheet 3: cafes and dinners, right | cozy nights in, left -->
+        <div class="leaf" data-tab="tab-home">
+          <section class="face front paper-kraft" aria-label="Cafes and dinners">
+            <p class="hw hw-note" data-hw="date-msg-2" style="--area: 1/1/3/4"></p>
+            <figure class="photo taped" style="--area: 1/4/3/7; --tilt: 3deg">
+              <img src="images/memories/21.jpg" alt="The two of us at dinner in a purple booth">
+            </figure>
+            <figure class="photo polaroid" style="--area: 3/4/7/7; --tilt: 3deg">
+              <img src="images/memories/10.jpg" alt="Smiling at a cafe table">
+              <figcaption class="hw" data-hw="cafe-cap"></figcaption>
+            </figure>
+            <figure class="photo polaroid" id="toucan" style="--area: 3/1/6/4; --tilt: -4deg">
+              <img src="images/memories/11.jpg" alt="A dessert in a little toucan cup">
+            </figure>
+            <figure class="photo corners" style="--area: 7/3/9/7; --tilt: -2deg">
+              <img src="images/memories/27.jpg" alt="A selfie of us at a restaurant table">
+            </figure>
+            <p class="hw hw-note" id="toucan-note" data-hw="cafe-look" style="--area: 6/1/8/3"></p>
+            <i class="arrow" data-from="toucan-note" data-to="toucan" data-draw="arrow-curve-1"></i>
+          </section>
+          <section class="face back paper-cream" aria-label="Cozy nights in">
+            <h2 class="hw hw-heading" data-hw="home-title" style="--area: 1/1/2/7"></h2>
+            <i class="doodle ink-red" data-draw="heart-3" style="--area: 1/6/2/7; --tilt: 10deg"></i>
+            <figure class="photo taped" style="--area: 2/1/5/5; --tilt: -2deg">
+              <img src="images/memories/14.jpg" alt="The two of us relaxing on a leather sofa">
+            </figure>
+            <p class="hw hw-note" data-hw="home-msg-1" style="--area: 2/5/5/7"></p>
+            <figure class="photo polaroid" style="--area: 5/1/9/4; --tilt: 3deg">
+              <img src="images/memories/13.jpg" alt="Relaxing in an armchair">
+              <figcaption class="hw" data-hw="home-comfy"></figcaption>
+            </figure>
+            <figure class="photo polaroid" style="--area: 5/4/9/7; --tilt: -3deg">
+              <img src="images/memories/12.jpg" alt="Smiling in a black hoodie">
+              <figcaption class="hw" data-hw="home-hi"></figcaption>
+            </figure>
+          </section>
+        </div>
+
+        <!-- Sheet 4: cozy nights in, right | lazy days, left -->
+        <div class="leaf">
+          <section class="face front paper-cream" aria-label="Game night">
+            <figure class="photo taped" style="--area: 1/1/5/4; --tilt: -3deg">
+              <img src="images/memories/15.jpg" alt="Laughing in a striped jumper">
+            </figure>
+            <figure class="photo polaroid" id="win" style="--area: 1/4/5/7; --tilt: 3deg">
+              <img src="images/memories/16.jpg" alt="Cheering with a fist in the air">
+            </figure>
+            <figure class="photo corners" style="--area: 5/1/9/5; --tilt: -1deg">
+              <img src="images/memories/18.jpg" alt="Hanging out on the sofa at home">
+            </figure>
+            <p class="hw hw-note" id="win-note" data-hw="home-win" style="--area: 5/5/7/7"></p>
+            <i class="arrow" data-from="win-note" data-to="win" data-draw="arrow-curve-1"></i>
+            <p class="hw hw-note" data-hw="home-msg-2" style="--area: 7/5/8/7"></p>
+            <p class="hw hw-cute ink-red" data-hw="ilysm" style="--area: 8/5/9/7"></p>
+          </section>
+          <section class="face back paper-dots" aria-label="Lazy days">
+            <h2 class="hw hw-heading" data-hw="lazy-title" style="--area: 1/1/2/7"></h2>
+            <i class="doodle ink-gold" data-draw="star-1" style="--area: 2/1/3/2; --tilt: -6deg"></i>
+            <figure class="photo taped" style="--area: 2/2/5/7; --tilt: 2deg">
+              <img src="images/memories/25.jpg" alt="Lounging on the sofa with feet up">
+            </figure>
+            <figure class="photo polaroid" style="--area: 5/1/9/4; --tilt: -3deg">
+              <img src="images/memories/35.jpg" alt="Curled up on the sofa with a laptop and headphones">
+              <figcaption class="hw" data-hw="lazy-spot"></figcaption>
+            </figure>
+            <figure class="photo polaroid" style="--area: 5/4/9/7; --tilt: 3deg">
+              <img src="images/memories/28.jpg" alt="Caught drinking juice straight from the carton">
+              <figcaption class="hw" data-hw="lazy-caught"></figcaption>
+            </figure>
+          </section>
+        </div>
+
+        <!-- Sheet 5: us at 3am, right | graduation day, left -->
+        <div class="leaf" data-tab="tab-proud">
+          <section class="face front paper-dots" aria-label="Us at 3am">
+            <h2 class="hw hw-heading" data-hw="night-title" style="--area: 1/1/2/6"></h2>
+            <figure class="photo polaroid" style="--area: 2/1/6/4; --tilt: -3deg">
+              <img src="images/memories/24.jpg" alt="A sleepy selfie with messy hair">
+            </figure>
+            <figure class="photo taped" style="--area: 2/4/5/7; --tilt: 3deg">
+              <img src="images/memories/23.jpg" alt="A dark photo by the window at night">
+            </figure>
+            <figure class="photo polaroid" style="--area: 5/3/9/6; --tilt: -2deg">
+              <img src="images/memories/30.jpg" alt="A meme of a cat sticking its tongue out">
+              <figcaption class="hw" data-hw="night-you"></figcaption>
+            </figure>
+            <i class="doodle" data-draw="smiley-1" style="--area: 7/1/9/3; --tilt: -8deg"></i>
+          </section>
+          <section class="face back paper-pink" aria-label="Graduation day">
+            <h2 class="hw hw-heading" data-hw="grad-title" style="--area: 1/1/2/7"></h2>
+            <figure class="photo taped" style="--area: 2/1/5/5; --tilt: -2deg">
+              <img src="images/memories/20.jpg" alt="In a graduation gown in front of a red sandstone church">
+            </figure>
+            <p class="hw hw-note" data-hw="grad-thanks" style="--area: 2/5/5/7; --tilt: 2deg"></p>
+            <figure class="photo polaroid" style="--area: 5/1/9/4; --tilt: 3deg">
+              <img src="images/memories/19.jpg" alt="Graduation day, the two of us with the certificate">
+            </figure>
+            <figure class="photo polaroid" style="--area: 5/4/9/7; --tilt: -3deg">
+              <img src="images/memories/38.jpg" alt="Celebrating with a drink after the ceremony">
+              <figcaption class="hw" data-hw="grad-cheers"></figcaption>
+            </figure>
+          </section>
+        </div>
+
+        <!-- Sheet 6: all dressed up, right | out and about, left -->
+        <div class="leaf" data-tab="tab-little">
+          <section class="face front paper-pink" aria-label="All dressed up">
+            <h2 class="hw hw-heading" data-hw="dressed-title" style="--area: 1/1/2/7"></h2>
+            <figure class="photo polaroid" style="--area: 2/1/6/4; --tilt: -3deg">
+              <img src="images/memories/31.jpg" alt="A selfie of us in traditional clothes">
+            </figure>
+            <figure class="photo taped" style="--area: 2/4/5/7; --tilt: 3deg">
+              <img src="images/memories/32.jpg" alt="Another selfie of us all dressed up">
+            </figure>
+            <figure class="photo polaroid" id="pretty" style="--area: 5/4/9/7; --tilt: -2deg">
+              <img src="images/memories/33.jpg" alt="Standing in a long dark dress under a lit-up tree at night">
+            </figure>
+            <p class="hw hw-note ink-red" id="pretty-note" data-hw="dressed-pretty" style="--area: 7/1/9/3"></p>
+            <i class="arrow ink-red" data-from="pretty-note" data-to="pretty" data-draw="arrow-curve-2"></i>
+            <i class="doodle ink-red" data-draw="heart-1" style="--area: 6/3/7/4; --tilt: -12deg"></i>
+          </section>
+          <section class="face back paper-lined" aria-label="Out and about">
+            <h2 class="hw hw-heading" data-hw="out-title" style="--area: 1/1/2/7"></h2>
+            <figure class="photo polaroid" style="--area: 2/1/6/4; --tilt: -3deg">
+              <img src="images/memories/34.jpg" alt="On an evening walk by the river">
+              <figcaption class="hw" data-hw="out-walks"></figcaption>
+            </figure>
+            <figure class="photo taped" id="purple" style="--area: 6/3/9/7; --tilt: 3deg">
+              <img src="images/memories/39.jpg" alt="With friends in matching purple shirts">
+            </figure>
+            <p class="hw hw-note" id="purple-note" data-hw="out-team" style="--area: 7/1/9/3"></p>
+            <i class="arrow" data-from="purple-note" data-to="purple" data-draw="arrow-1"></i>
+            <i class="doodle ink-red" data-draw="flower-1" style="--area: 3/4/5/7; --tilt: 8deg"></i>
+          </section>
+        </div>
+
+        <!-- Sheet 7: little things, right | the end, left -->
+        <div class="leaf" data-tab="tab-love">
+          <section class="face front paper-lined" aria-label="Little things">
+            <h2 class="hw hw-heading" data-hw="little-title" style="--area: 1/1/2/7"></h2>
+            <figure class="photo polaroid" id="sock" style="--area: 2/1/6/4; --tilt: -4deg">
+              <img src="images/memories/36.jpg" alt="A sock with a cute cartoon character on it">
+            </figure>
+            <figure class="photo taped" style="--area: 2/4/4/7; --tilt: 3deg">
+              <img src="images/memories/37.jpg" alt="A Winnie the Pooh sock and a trainer">
+            </figure>
+            <p class="hw hw-note" data-hw="little-socks" style="--area: 4/4/5/7"></p>
+            <figure class="photo polaroid" style="--area: 5/4/9/7; --tilt: 3deg">
+              <img src="images/memories/22.jpg" alt="Holding up a box of snacks on the street">
+              <figcaption class="hw" data-hw="little-snack"></figcaption>
+            </figure>
+            <p class="hw hw-cute ink-red" id="sock-note" data-hw="cute" style="--area: 7/1/8/4"></p>
+            <i class="arrow ink-red" data-from="sock-note" data-to="sock" data-draw="arrow-curve-1"></i>
+          </section>
+          <section class="face back paper-cream" aria-label="To be continued">
+            <h2 class="hw hw-title" data-hw="end-title" style="--area: 1/1/3/6"></h2>
+            <p class="hw hw-note" data-hw="end-note" style="--area: 3/1/4/6"></p>
+            <p class="hw hw-heading ink-red" data-hw="end-forever" style="--area: 4/1/6/7"></p>
+            <p class="hw hw-note" data-hw="end-phd" style="--area: 6/1/7/5; --tilt: -2deg"></p>
+            <i class="doodle ink-gold" data-draw="star-1" style="--area: 6/5/8/7; --tilt: 10deg"></i>
+            <i class="doodle ink-red" data-draw="heart-3" style="--area: 7/1/9/3; --tilt: -14deg"></i>
+          </section>
+        </div>
+
+        <!-- Sheet 8: the last page (never turned) -->
+        <div class="leaf">
+          <section class="face front paper-cream" aria-label="With love">
+            <i class="doodle doodle-big ink-red" data-draw="heart-big" style="--area: 1/1/6/7; --tilt: 6deg"></i>
+            <p class="hw hw-sign" data-hw="end-sign" style="--area: 6/2/7/7"></p>
+            <i class="doodle ink-red" data-draw="heart-1" style="--area: 7/1/8/2; --tilt: -10deg"></i>
+            <i class="doodle ink-red" data-draw="heart-2" style="--area: 1/6/2/7; --tilt: 18deg"></i>
+          </section>
+          <section class="face back paper-cream" aria-hidden="true"></section>
+        </div>
+
+        <!-- The binder's metal rings, over everything -->
+        <div class="rings" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+
+      <p class="hw hint" data-hw="hint"></p>
+    </div>
+  </div>
+
+  <!-- Made by tools/generate.py and tools/draw.py -->
+  <script src="handwriting.js?v=3"></script>
+  <script src="drawings.js?v=3"></script>
+  <script src="script.js?v=3"></script>
+</body>
+</html>
